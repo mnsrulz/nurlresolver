@@ -10,6 +10,7 @@ export class HubCloudResolver extends BaseUrlResolver {
     }
 
     async resolveInner(_urlToResolve: string): Promise<ResolvedMediaItem[]> {
+        console.log(`Resolving hubCloud URL: ${_urlToResolve}`);
         let finalUrl = _urlToResolve;
         let response = await this.gotInstance(_urlToResolve);
         const redirectUrl = this.parseElementAttributes(response.body, 'META[HTTP-EQUIV=refresh]', 'content').at(0)?.split('=').at(1);
@@ -18,47 +19,21 @@ export class HubCloudResolver extends BaseUrlResolver {
             finalUrl = redirectUrl;
             response = await this.gotInstance(redirectUrl);
         }
+        const firstLink = this.scrapeLinkHref(response.body, '.vd a');
 
-        let link = this.scrapeLinkHref(response.body, '.vd a');
-        if (!link) {
-            const regex01 = /var url = '(https[^']*)';/g
-            const regex01Result = regex01.exec(response.body);
-            link = regex01Result?.[1] || '';
-        }
-
-        const title = this.extractFileNameFromUrl(link);
-
-        if (title.endsWith('.php')) {
-            //it's  a redirect
-            const rsp2 = await this.gotInstance(link);
-            const result_01 = this.scrapeAllLinks(rsp2.body, '.card-body');
-
-            const regex02 = /var pxl = "(https:\/\/pixeldrain[^"]*)";/g
-            const regex02Result = regex02.exec(rsp2.body);
-            const pixelDrainLink = regex02Result?.[1] || '';
-
-            console.log('pixelDrainLink: ', pixelDrainLink);
-
-            result_01.push({
-                link: pixelDrainLink,
-                title: 'PixelDrain Link'
-            } as ResolvedMediaItem);
-
-            return this.cleanupLinks(result_01).map(x => {
-                const u = new URL(x.link);
-                u.searchParams.append('x-nu-org', finalUrl);
-                x.link = u.href;
-                return x;
+        if (!firstLink) return [];
+        
+        const response2 = await this.gotInstance(firstLink);
+        const excludeRegex = /\/(box\/admin|tg\/go)|t\.me\/hubcloudreport|one\.one\.one\.one/;
+        const allLinks = this.scrapeAllLinks(response2.body, 'body')
+            .filter(x => !excludeRegex.test(x.link))
+            .filter(x => {
+                // drop bare hubcloud.* landing links (e.g. https://hubcloud.xxx/) with no path
+                try {
+                    const u = new URL(x.link);
+                    return !(u.hostname.startsWith('hubcloud.') && (u.pathname === '/' || u.pathname === ''));
+                } catch { return true; }
             });
-        }
-
-        const result = {
-            link,
-            title,
-            isPlayable: true
-        } as ResolvedMediaItem;
-        return [result];
+        return allLinks;
     }
-
-
 }
