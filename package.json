@@ -46,7 +46,7 @@
     "build": "tsc",
     "build:watch": "tsc -w",
     "prepublishOnly": "tsc",
-    "start:debug": "nodemon -I --exec DEBUG=nurl* node --import=tsx src/app.debug.ts"
+    "dev": "nodemon -I --exec DEBUG=nurl* node --import=tsx src/app.debug.ts"
   },
   "ava": {
     "typescript": {

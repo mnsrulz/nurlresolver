@@ -67,3 +67,4 @@ export * from './libs/allLinksHub.js';
 export * from './libs/appDrive.js';
 export * from './libs/nexdrive.js';
 export * from './libs/moviesdrive.js';
+export * from "./libs/transferIt.js";
